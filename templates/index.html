@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude AI Clone</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="../static/style.css">
+     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <nav class="sidebar dark-glass">
+            <div class="sidebar-header">
+                <button class="new-chat-btn">
+                    <span class="icon"><i class="fa-solid fa-plus"></i></span>
+                    <span class="text">New chat</span>
+                </button>
+            </div>
+            
+            <div class="sidebar-recent">
+                <h3>Recent</h3>
+                <ul class="recent-list">
+                    <li class="recent-item active">
+                        <i class="fa-regular fa-message"></i>
+                        <span>Designing a modern UI</span>
+                    </li>
+                    <li class="recent-item">
+                        <i class="fa-regular fa-message"></i>
+                        <span>React state management</span>
+                    </li>
+                    <li class="recent-item">
+                        <i class="fa-regular fa-message"></i>
+                        <span>Python web scraper ideas</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="avatar gradient-avatar">FA</div>
+                    <div class="user-info">
+                        <span class="user-name">Fahad</span>
+                        <span class="user-plan">Pro</span>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Topbar (Mobile mainly + Model Selector) -->
+            <header class="topbar">
+                <button class="menu-toggle" id="menuToggle">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="model-selector glass-panel">
+                    <span>Claude 3.5 Sonnet</span>
+                    <i class="fa-solid fa-chevron-down"></i>
+                </div>
+                <div style="flex-grow: 1;"></div>
+                <button class="theme-toggle" id="themeToggle" title="Toggle Light/Dark Mode">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+            </header>
+
+            <!-- Chat Area -->
+            <div class="chat-container">
+                <div class="messages" id="messagesContainer">
+                    <!-- Initial Welcome -->
+                    <div class="welcome-screen">
+                        <div class="logo-circle gradient-bg">
+                            <i class="fa-solid fa-sparkles"></i>
+                        </div>
+                        <h1>Good afternoon, Fahad</h1>
+                        <p>How can I help you today?</p>
+                        
+                        <div class="suggestion-grid">
+                            <div class="suggestion-card glass-card">
+                                <i class="fa-solid fa-code icon-purple"></i>
+                                <span>Write a python script to parse CSV</span>
+                            </div>
+                            <div class="suggestion-card glass-card">
+                                <i class="fa-solid fa-pen-nib icon-orange"></i>
+                                <span>Draft a professional email</span>
+                            </div>
+                            <div class="suggestion-card glass-card">
+                                <i class="fa-solid fa-lightbulb icon-blue"></i>
+                                <span>Brainstorm marketing ideas</span>
+                            </div>
+                            <div class="suggestion-card glass-card">
+                                <i class="fa-solid fa-language icon-green"></i>
+                                <span>Explain quantum physics to a child</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="input-area-wrapper">
+                <div class="input-box glass-panel-strong">
+                    <div class="input-actions-left">
+                        <button class="action-btn" title="Add attachment">
+                            <i class="fa-solid fa-paperclip"></i>
+                        </button>
+                    </div>
+                    <textarea id="messageInput" placeholder="Message Claude..." rows="1" autofocus></textarea>
+                    <div class="input-actions-right">
+                        <button class="action-btn send-btn gradient-bg" id="sendBtn" disabled>
+                            <i class="fa-solid fa-arrow-up"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="disclaimer">
+                    Claude can make mistakes. Please verify important information.
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Message Templates for JS -->
+    <template id="userMessageTemplate">
+        <div class="message user-message row-anim">
+            <div class="message-content glass-user-bubble">
+                <p class="text-content"></p>
+            </div>
+        </div>
+    </template>
+
+    <template id="botMessageTemplate">
+        <div class="message bot-message row-anim">
+            <div class="bot-avatar gradient-bg">
+                <i class="fa-solid fa-sparkles"></i>
+            </div>
+            <div class="message-content">
+                <p class="text-content"></p>
+            </div>
+        </div>
+    </template>
+
+   
+</body>
+<script>
+const messageInput = document.getElementById('messageInput');
+const sendBtn = document.getElementById('sendBtn');
+const messagesContainer = document.getElementById('messagesContainer'); // Yeh chat-container hona chahiye
+const userTemplate = document.getElementById('userMessageTemplate');
+const botTemplate = document.getElementById('botMessageTemplate');
+
+// --- Fix: Scroll Function ---
+// Isse hum alag rakhte hain taaki har baar sahi scroll ho
+function scrollToBottom() {
+    // Hum document ke main container ko scroll karenge
+    // 500ms ka delay diya hai taaki browser naye element ki height calculate kar le
+    setTimeout(() => {
+        const container = document.querySelector('.chat-container');
+        container.scrollTo({
+            top: container.scrollHeight,
+            behavior: 'smooth'
+        });
+    }, 100);
+}
+
+// Enable send button when typing
+messageInput.addEventListener('input', () => {
+    sendBtn.disabled = !messageInput.value.trim();
+});
+
+// Send message on button click
+sendBtn.addEventListener('click', async () => {
+    const question = messageInput.value.trim();
+    if (!question) return;
+
+    // Show user message
+    const userMsg = userTemplate.content.cloneNode(true);
+    userMsg.querySelector('.text-content').textContent = question;
+    messagesContainer.appendChild(userMsg);
+    
+    // Yahan scroll call kiya
+    scrollToBottom();
+
+    messageInput.value = '';
+    sendBtn.disabled = true;
+
+    // Call Flask API
+    try {
+        const response = await fetch('/ask', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ question })
+        });
+
+        const data = await response.text();
+        
+        // Create bot message
+        const botMsg = botTemplate.content.cloneNode(true);
+        botMsg.querySelector('.text-content').innerHTML = data; 
+        messagesContainer.appendChild(botMsg);
+        
+        // Response aane ke baad phir scroll call kiya
+        scrollToBottom();
+        
+    } catch (err) {
+        console.error(err);
+    }
+});
+
+// Send on Enter key
+messageInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendBtn.click();
+    }
+});
+</script>
+</html>
